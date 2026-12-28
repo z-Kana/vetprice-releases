@@ -1,0 +1,23 @@
+name: Publish Android release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Attach verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNER: 'certificate SHA-256 digest: 65b92b7b64a5f005b132816be707cdd7f646b60a28d80aeae2b0cd2ba8450f16'
+        run: |
+          apk=(VetPrice-*.apk)
+          test "${#apk[@]}" = 1
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --print-certs "${apk[0]}" | grep -F "$SIGNER"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "תמחור וטרינרי $GITHUB_REF_NAME" --notes-file RELEASE.md "${apk[0]}"
+
